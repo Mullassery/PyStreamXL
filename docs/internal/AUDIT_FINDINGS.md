@@ -20,7 +20,7 @@ Stream large `.xlsx` files row-by-row in flat memory, with streaming writes, for
 
 ## Verified gaps and user-facing risks
 
-- PyPI ships only a macOS arm64 wheel; the release workflow has never produced Linux/Windows wheels and Trusted Publishing is not configured.
+- PyPI 6.2.0 ships cp310-cp312 wheels for Linux, macOS, and Windows (no cp39 yet); Trusted Publishing is still not configured, so releases use a token script.
 - Benchmark is only vs openpyxl, not python-calamine/Polars; its own table shows memory rising 2.8 MB → 68.7 MB at 250k rows, contradicting 'constant memory'.
 - GitHub description says '46x faster'; README says 3.8–5.6x. No Arrow/Parquet, pandas/Polars integration, or projection/filter pushdown.
 - Optional server is loopback-only and unauthenticated.

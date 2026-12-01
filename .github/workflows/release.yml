@@ -1,22 +1,17 @@
 # Builds and publishes wheels on a version tag push (or manually via
 # workflow_dispatch for a dry run without publishing).
 #
-# Why this exists: releases were previously built by hand with local
-# `maturin build`, which only ever produced a single wheel tagged for
-# whatever Python was active on the maintainer's machine at the time
-# (macOS arm64, and a Python version that drifted release to release —
-# cp313, then cp39, then cp311, then cp39 again). No Linux or Windows
-# wheel has ever been published. This workflow builds one wheel per
-# supported interpreter (matching the versions tested in ci.yml) across
-# Linux, macOS, and Windows, so installs on those platforms no longer
-# fall back to a from-source build requiring a Rust toolchain.
+# Why this exists: releases used to be built by hand with local `maturin
+# build`, producing only a wheel for whatever Python was active on the
+# maintainer's machine. PyPI 6.2.0 now carries cp310-cp312 wheels for
+# Linux (x86_64/aarch64), macOS (x86_64/arm64), and Windows; this workflow
+# additionally builds cp39, which has not been published yet.
 #
-# The final `publish` job uses PyPI Trusted Publishing (OIDC) and has
-# not been exercised end-to-end — it needs a Trusted Publisher entry
-# added on the `pystreamxl` PyPI project (Publishing -> Add a new
-# publisher) pointing at this repo/workflow/environment before it will
-# work. Until that's set up, download the `wheels-*` artifacts from a
-# run and `twine upload` them by hand.
+# The final `publish` job uses PyPI Trusted Publishing (OIDC), but the
+# Trusted Publisher entry on the `pystreamxl` PyPI project is still not
+# registered, so that job will not work until a maintainer adds it
+# (Publishing -> Add a new publisher -> this repo/workflow/environment).
+# Releases currently use `scripts/publish_pypi.sh` with a token instead.
 
 name: Release
 

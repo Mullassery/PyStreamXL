@@ -82,9 +82,9 @@ Scope: Compared PyStreamXL's streaming `.xlsx` reader/writer, formula fidelity, 
 | pandas/Polars/Arrow handoff | Partial | Yes | Yes | No | No | Moderate |
 | Projection / filter pushdown | Partial | Partial | Partial | No | Partial | Moderate |
 | Zip-bomb / CSV-injection guards | Yes | Partial | Partial | No | Partial | Ahead |
-| Cross-platform wheels | No | Yes | Yes | Yes | Yes | Critical |
+| Cross-platform wheels | Yes (cp310-cp312; no cp39 yet) | Yes | Yes | Yes | Yes | Critical |
 
-Nuance: "Ours" streams a real Rust iterator, but the committed benchmark shows process RSS rising from 2.8 MB to 68.7 MB at 250k rows, so "constant memory" is bounded-ish rather than flat. The same benchmark records python-calamine at 0.192s vs PyStreamXL at 3.87s for a 50k-row whole-sheet load, so we are the slower choice unless memory is the constraint. openpyxl is effectively frozen (3.1.5, June 2024) but remains the default everyone compares against. Wheel coverage is disputed in-repo: the README claims Linux/macOS/Windows builds, while `AUDIT_FINDINGS.md` (2026-10-19) records only a macOS arm64 wheel on PyPI; treat current PyPI coverage as unverified.
+Nuance: "Ours" streams a real Rust iterator, but the committed benchmark shows process RSS rising from 2.8 MB to 68.7 MB at 250k rows, so "constant memory" is bounded-ish rather than flat. The same benchmark records python-calamine at 0.192s vs PyStreamXL at 3.87s for a 50k-row whole-sheet load, so we are the slower choice unless memory is the constraint. openpyxl is effectively frozen (3.1.5, June 2024) but remains the default everyone compares against. Wheel coverage is no longer disputed: PyPI 6.2.0 carries cp310-cp312 wheels for Linux/macOS/Windows (verified via the PyPI JSON API). Python 3.9 wheels are configured in the release workflow but not yet published.
 
 ### Gaps that matter (ranked)
 1. **Install coverage is not what the README implies** — the audit found only macOS arm64 on PyPI even though a release workflow exists, while every comparable installs everywhere. A Linux CI or Docker user cannot adopt us. Effort S/M.

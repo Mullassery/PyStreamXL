@@ -69,10 +69,11 @@ goal is bounded, row-by-row processing and faster wall-clock time than whole-she
   `create_flask_app()` have no login, API key, or token check — anyone who can reach the
   port can read and query every loaded source. Keep it on `localhost` or behind your own
   auth layer (reverse proxy, API gateway).
-- **No wheels for Python 3.13+ or PyPy.** Releases build CPython 3.9–3.12 wheels for
-  Linux (x86_64, aarch64), macOS (x86_64, arm64), and Windows; other
-  interpreter/platform combinations build from the sdist, which requires a Rust
-  toolchain and [maturin](https://www.maturin.rs/).
+- **No wheels for Python 3.13+ or PyPy.** PyPI 6.2.0 publishes CPython 3.10–3.12
+  wheels for Linux (x86_64, aarch64), macOS (x86_64, arm64), and Windows; the
+  release workflow also builds 3.9 but that wheel has not been published yet.
+  Other interpreter/platform combinations build from the sdist, which requires
+  a Rust toolchain and [maturin](https://www.maturin.rs/).
 - **Some listed release features are not reachable from Python.** ~1,180 lines of Rust
   (collaboration detection, incremental recalculation, cross-sheet dependency analysis)
   compile and pass their own tests but are not referenced by `python/src/lib.rs`; see
@@ -96,10 +97,12 @@ lives in `docs/internal/ROADMAP_HONEST.md`.
 pip install pystreamxl
 ```
 
-Releases publish prebuilt wheels for Linux (x86_64, aarch64), macOS (x86_64, arm64),
-and Windows on CPython 3.9–3.12. Other interpreter/platform combinations install from
-the source distribution, which requires a Rust toolchain (see `rust-toolchain.toml`) and
-[maturin](https://www.maturin.rs/).
+PyPI 6.2.0 publishes prebuilt wheels for Linux (x86_64, aarch64), macOS
+(x86_64, arm64), and Windows on CPython 3.10–3.12. The release workflow now
+also builds CPython 3.9 wheels, but none have been published yet; Python 3.9
+users install from the source distribution. Other interpreter/platform
+combinations likewise install from source, which requires a Rust toolchain
+(see `rust-toolchain.toml`) and [maturin](https://www.maturin.rs/).
 
 Requires Python 3.9+. CI runs the test suite on CPython 3.9, 3.10, 3.11, and 3.12, and a
 wheel-smoke job installs each built wheel non-editably and exercises an XLSX round-trip.
@@ -288,7 +291,10 @@ your own workloads rather than trusting a generic table.
 ## Known issues and deferred work
 
 **Blocked / failed:**
-- Windows wheel — local cross-compile toolchain fails; use the GitHub release workflow.
+- None currently. Windows wheels have shipped on PyPI since 6.2.0; local
+  cross-compilation still fails, so use the GitHub release workflow instead.
+- Python 3.9 wheels are configured in `release.yml` but have not been published;
+  PyPI Trusted Publisher registration is still pending a maintainer step.
 
 **Rejected / deferred:**
 - SQL query language, formula recalculation, dashboard.

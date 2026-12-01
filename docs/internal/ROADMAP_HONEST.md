@@ -59,13 +59,13 @@ of scope for that pass).
 
 ## Missing platform coverage
 
-5. **No Linux or Windows wheels have ever been published to PyPI.**
-   Every release 1.2.0 through 5.3.0 shipped exactly one platform wheel
-   (macOS arm64) plus an sdist. Anyone on Linux/Windows/x86_64-mac
-   builds from source, which requires a Rust toolchain — this is a real
-   adoption barrier for a "high-performance" pitch, not a footnote.
-   (Already disclosed in README; repeated here because it's the single
-   biggest practical limitation for most potential users.)
+5. **Partial platform coverage: no Python 3.9 wheel yet.** Releases 1.2.0
+   through 5.3.0 shipped only a macOS arm64 wheel plus an sdist; that gap is
+   closed for cp310-cp312 by 6.2.0, which publishes Linux (x86_64/aarch64),
+   macOS (x86_64/arm64), and Windows wheels. The release workflow now also
+   builds cp39, but it has not been published. PyPy and Python 3.13+ still
+   build from source, which requires a Rust toolchain. Trusted Publisher
+   registration for OIDC publishing is also still pending.
 
 ## CI / lint / format gaps
 
