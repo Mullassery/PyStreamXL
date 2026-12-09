@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: ubuntu-latest, target: x86_64}
+          - {runner: ubuntu-24.04, target: x86_64}
           - {runner: ubuntu-24.04-arm, target: aarch64}
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +48,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: '2_28'
+          before-script-linux: dnf install -y clang-devel
           args: --release --out dist --interpreter 3.9 3.10 3.11 3.12 3.13 3.14
       - uses: actions/upload-artifact@v4
         with:
@@ -56,6 +57,9 @@ jobs:
 
   macos:
     runs-on: ${{ matrix.runner }}
+    env:
+      # C++17 aligned allocation (rocksdb and others) needs 10.13+; 10.15 for std::filesystem.
+      MACOSX_DEPLOYMENT_TARGET: '10.15'
     strategy:
       fail-fast: false
       matrix:
@@ -124,7 +128,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-latest]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-latest]
         python: ['3.9', '3.14']
     steps:
       - uses: actions/setup-python@v5
