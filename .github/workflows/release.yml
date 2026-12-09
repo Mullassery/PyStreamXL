@@ -1,113 +1,194 @@
-# Builds and publishes wheels on a version tag push (or manually via
-# workflow_dispatch for a dry run without publishing).
-#
-# Why this exists: releases used to be built by hand with local `maturin
-# build`, producing only a wheel for whatever Python was active on the
-# maintainer's machine. PyPI 6.2.0 now carries cp310-cp312 wheels for
-# Linux (x86_64/aarch64), macOS (x86_64/arm64), and Windows; this workflow
-# additionally builds cp39, which has not been published yet.
-#
-# The final `publish` job uses PyPI Trusted Publishing (OIDC), but the
-# Trusted Publisher entry on the `pystreamxl` PyPI project is still not
-# registered, so that job will not work until a maintainer adds it
-# (Publishing -> Add a new publisher -> this repo/workflow/environment).
-# Releases currently use `scripts/publish_pypi.sh` with a token instead.
-
 name: Release
+
+# Builds wheels for Linux (manylinux_2_28 x86_64 and aarch64), macOS (arm64 and
+# x86_64), Windows (x64) and the sdist; installs each wheel on its own OS
+# and imports `pystreamxl`; then publishes to PyPI and attaches the files to the
+# GitHub release.
+#
+# Runs on version tags (v*), by hand, and on pull requests that change this file
+# (build and smoke only). Publishing runs on tags, or by hand with publish=true,
+# and needs ONE of:
+#   - a PYPI_API_TOKEN (or PYPI_TOKEN) repository secret, or
+#   - a PyPI trusted publisher for this repo, workflow `release.yml` and
+#     environment `pypi`, plus the repository variable PYPI_TRUSTED_PUBLISHING=true.
+# Without either, the publish job stops after printing what is missing and the
+# wheels stay downloadable as run artifacts.
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ['v*']
+  pull_request:
+    paths: ['.github/workflows/release.yml']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to PyPI
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
+      fail-fast: false
       matrix:
-        target: [x86_64, aarch64]
+        include:
+          - {runner: ubuntu-latest, target: x86_64}
+          - {runner: ubuntu-24.04-arm, target: aarch64}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Build wheels
-        uses: PyO3/maturin-action@v1
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
-          manylinux: auto
-          args: --release --out dist -i 3.9 -i 3.10 -i 3.11 -i 3.12
+          manylinux: '2_28'
+          args: --release --out dist --interpreter 3.9 3.10 3.11 3.12 3.13 3.14
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-linux-${{ matrix.target }}
-          path: dist
+          name: dist-linux-${{ matrix.target }}
+          path: dist/*.whl
 
   macos:
-    runs-on: macos-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
+      fail-fast: false
       matrix:
-        target: [x86_64, aarch64]
+        include:
+          - {runner: macos-15, target: aarch64-apple-darwin}
+          - {runner: macos-15-intel, target: x86_64-apple-darwin}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Build wheels
-        uses: PyO3/maturin-action@v1
+          python-version: |
+            3.9
+            3.10
+            3.11
+            3.12
+            3.13
+            3.14
+      - uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
-          args: --release --auditwheel=repair --out dist -i 3.9 -i 3.10 -i 3.11 -i 3.12
+          args: --release --out dist --interpreter 3.9 3.10 3.11 3.12 3.13 3.14
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-macos-${{ matrix.target }}
-          path: dist
+          name: dist-macos-${{ matrix.target }}
+          path: dist/*.whl
 
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Build wheels
-        uses: PyO3/maturin-action@v1
+          python-version: |
+            3.9
+            3.10
+            3.11
+            3.12
+            3.13
+            3.14
+          architecture: x64
+      - uses: PyO3/maturin-action@v1
         with:
-          args: --release --out dist -i 3.9 -i 3.10 -i 3.11 -i 3.12
+          target: x64
+          args: --release --out dist --interpreter 3.9 3.10 3.11 3.12 3.13 3.14
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-windows
-          path: dist
+          name: dist-windows-x64
+          path: dist/*.whl
 
   sdist:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - name: Build sdist
-        uses: PyO3/maturin-action@v1
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
         with:
           command: sdist
           args: --out dist
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-sdist
+          name: dist-sdist
+          path: dist/*.tar.gz
+
+  smoke:
+    needs: [linux, macos, windows]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-latest]
+        python: ['3.9', '3.14']
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
           path: dist
+          pattern: dist-*
+          merge-multiple: true
+      - name: Install the wheel built for this platform, then its dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-index --find-links dist --only-binary :all: --no-deps pystreamxl
+          python -m pip install --find-links dist pystreamxl
+      - name: Import
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: python -c "import pystreamxl; print('pystreamxl', getattr(pystreamxl, '__version__', ''))"
 
   publish:
-    name: Publish to PyPI
-    needs: [linux, macos, windows, sdist]
-    # Only publish on an actual tag push, not on a manual dry run.
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [smoke, sdist]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write
+    env:
+      TOKEN: ${{ secrets.PYPI_API_TOKEN || secrets.PYPI_TOKEN }}
+      TRUSTED: ${{ vars.PYPI_TRUSTED_PUBLISHING }}
     steps:
-      - uses: actions/download-artifact@v8
+      - name: Check a publishing method is configured
+        id: gate
+        run: |
+          if [ -n "$TOKEN" ] || [ "$TRUSTED" = "true" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Not publishing: add a PYPI_API_TOKEN secret, or configure a PyPI trusted publisher (workflow release.yml, environment pypi) and set PYPI_TRUSTED_PUBLISHING=true."
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.ok == 'true'
         with:
           path: dist
+          pattern: dist-*
           merge-multiple: true
-      - name: Publish
-        uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        if: steps.gate.outputs.ok == 'true'
         with:
-          packages-dir: dist
+          password: ${{ env.TOKEN }}
+          skip-existing: true
+
+  github-release:
+    needs: [smoke, sdist]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
