@@ -1,6 +1,6 @@
 # Production Readiness Assessment: PyStreamXL
 
-**Repository:** /Users/georgimullassery/Desktop/Projects/PyStreamXL
+**Repository:** https://github.com/Mullassery/PyStreamXL
 **Assessment Date:** 2026-10-27T06:21:18Z
 **Assessment Type:** Read-only audit (no source code modifications)
 
