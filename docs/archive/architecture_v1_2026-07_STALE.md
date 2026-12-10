@@ -1,6 +1,6 @@
 # Architecture
 
-Streamxl is a two-layer system:
+PyStreamXL is a two-layer system:
 
 ```
 Python caller

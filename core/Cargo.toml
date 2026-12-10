@@ -1,12 +1,12 @@
 [package]
-name = "streamxl-core"
+name = "pystreamxl-core"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
 
 [lib]
-name = "streamxl_core"
+name = "pystreamxl_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

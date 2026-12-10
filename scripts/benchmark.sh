@@ -9,4 +9,4 @@ if [ ! -f "$FILE" ]; then
 fi
 
 echo "Running benchmark on $FILE..."
-python benchmarks/openpyxl_vs_streamxl.py "$FILE"
+python benchmarks/openpyxl_vs_pystreamxl.py "$FILE"

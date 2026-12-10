@@ -2,8 +2,8 @@
 Benchmark: pystreamxl.write() vs openpyxl write
 
 Usage:
-    python benchmarks/openpyxl_vs_streamxl_write.py
-    python benchmarks/openpyxl_vs_streamxl_write.py --rows 100000
+    python benchmarks/openpyxl_vs_pystreamxl_write.py
+    python benchmarks/openpyxl_vs_pystreamxl_write.py --rows 100000
 """
 
 import argparse
@@ -18,7 +18,7 @@ def make_rows(n):
     return [[f"Name{i}", float(i), i % 2 == 0, f"category_{i % 10}"] for i in range(n)]
 
 
-def bench_streamxl_write(rows, path):
+def bench_pystreamxl_write(rows, path):
     import pystreamxl
 
     t0 = time.perf_counter()
@@ -59,7 +59,7 @@ def run(row_sizes):
             sx_path = os.path.join(tmp, f"streamxl_{n}.xlsx")
             op_path = os.path.join(tmp, f"openpyxl_{n}.xlsx")
 
-            sx_t = bench_streamxl_write(rows, sx_path)
+            sx_t = bench_pystreamxl_write(rows, sx_path)
             op_t = bench_openpyxl_write(rows, op_path)
 
             speedup = op_t / sx_t if sx_t > 0 else float("inf")

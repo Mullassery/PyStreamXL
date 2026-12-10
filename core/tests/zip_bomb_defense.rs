@@ -1,5 +1,5 @@
 //! Real integration tests for the ZIP-bomb / decompression-bomb defense in
-//! `streamxl_core::zip_reader::XlsxZip`.
+//! `pystreamxl_core::zip_reader::XlsxZip`.
 //!
 //! Unlike the previous version of this test (which only asserted that
 //! hardcoded numeric constants satisfied arithmetic relationships with
@@ -11,14 +11,14 @@
 //!
 //! IMPORTANT: this file lives under `core/tests/` (not the repo-root
 //! `tests/` directory) specifically so `cargo test` picks it up as an
-//! integration test of the `streamxl-core` crate. A prior copy of this
+//! integration test of the `pystreamxl-core` crate. A prior copy of this
 //! file at the repo root was never compiled or executed by `cargo test`
 //! at all, because a bare top-level `tests/` directory is not wired to
 //! any crate when the workspace root has no `[package]` of its own.
 
 use std::io::{Cursor, Write};
 
-use streamxl_core::zip_reader::XlsxZip;
+use pystreamxl_core::zip_reader::XlsxZip;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 

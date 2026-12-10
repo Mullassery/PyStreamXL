@@ -1,4 +1,4 @@
-"""Formula-analysis tools backed by Rust (`streamxl-core`).
+"""Formula-analysis tools backed by Rust (`pystreamxl-core`).
 
 These three analyzers were implemented and unit-tested in the Rust core but
 were not reachable from Python until now (PYSTREAMXL-004):

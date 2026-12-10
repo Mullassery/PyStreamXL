@@ -479,6 +479,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "pystreamxl-core"
+version = "6.2.0"
+dependencies = [
+ "pyo3",
+ "quick-xml",
+ "regex",
+ "self_cell",
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "pystreamxl-python"
+version = "6.2.0"
+dependencies = [
+ "pyo3",
+ "pystreamxl-core",
+]
+
+[[package]]
 name = "quick-xml"
 version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -626,27 +647,6 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
-
-[[package]]
-name = "streamxl-core"
-version = "6.2.0"
-dependencies = [
- "pyo3",
- "quick-xml",
- "regex",
- "self_cell",
- "serde",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "streamxl-python"
-version = "6.2.0"
-dependencies = [
- "pyo3",
- "streamxl-core",
-]
 
 [[package]]
 name = "syn"

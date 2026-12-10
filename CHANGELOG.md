@@ -10,6 +10,8 @@ time — see `git log` and GitHub Releases for that history.
 
 ## [Unreleased]
 
+## [6.2.1] - 2026-12-10
+
 ### Added
 - CI test matrix now covers CPython 3.9 alongside 3.10–3.12.
 - Wheel-install smoke job: builds a wheel, installs it non-editably on Python 3.9 and
@@ -23,6 +25,10 @@ time — see `git log` and GitHub Releases for that history.
   full 3.9 suite passes (188 passed, 1 skipped).
 - README no longer claims wheels are macOS arm64-only; the stale Python 3.8 classifier
   was removed from `pyproject.toml`.
+
+### Fixed
+
+- The Rust crates are renamed `streamxl-core` → `pystreamxl-core` and `streamxl-python` → `pystreamxl-python`, and remaining uses of the old name StreamXL in code, benchmarks and docs now say PyStreamXL.
 
 ## [6.2.0] - 2026-10-20
 

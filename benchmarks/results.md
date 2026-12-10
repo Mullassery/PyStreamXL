@@ -89,5 +89,5 @@ wb.save('bench_100k.xlsx')
 "
 
 # Run benchmark
-python benchmarks/openpyxl_vs_streamxl.py bench_100k.xlsx
+python benchmarks/openpyxl_vs_pystreamxl.py bench_100k.xlsx
 ```

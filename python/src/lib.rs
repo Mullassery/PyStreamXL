@@ -1,10 +1,10 @@
 use pyo3::prelude::*;
 use pyo3::types::{PyDate, PyDateAccess, PyDateTime, PyDict, PyList, PyTimeAccess};
-use streamxl_core::dates;
-use streamxl_core::sheet_parser::{CellMetadata, CellValue};
-use streamxl_core::stream::{RowIter, RowIterMetadata};
-use streamxl_core::writer::WriteCell;
-use streamxl_core::{XlsxStream, XlsxWriter};
+use pystreamxl_core::dates;
+use pystreamxl_core::sheet_parser::{CellMetadata, CellValue};
+use pystreamxl_core::stream::{RowIter, RowIterMetadata};
+use pystreamxl_core::writer::WriteCell;
+use pystreamxl_core::{XlsxStream, XlsxWriter};
 
 // ── Reading ───────────────────────────────────────────────────────────────────
 
@@ -121,7 +121,7 @@ fn sheets(path: &str) -> PyResult<Vec<String>> {
         .map_err(|e| PyErr::new::<pyo3::exceptions::PyIOError, _>(e.to_string()))
 }
 
-fn dxf_to_pydict(py: Python<'_>, dxf: &streamxl_core::DxfFormat) -> PyResult<Py<PyDict>> {
+fn dxf_to_pydict(py: Python<'_>, dxf: &pystreamxl_core::DxfFormat) -> PyResult<Py<PyDict>> {
     let d = PyDict::new(py);
     d.set_item("font_color", &dxf.font_color)?;
     d.set_item("font_bold", dxf.font_bold)?;
@@ -386,15 +386,15 @@ impl PyXlsxWriter {
 
 // ── Formula analysis (cross-sheet / collaboration / incremental recalc) ────────
 //
-// These three analyzers were implemented and unit-tested in `streamxl-core`
+// These three analyzers were implemented and unit-tested in `pystreamxl-core`
 // but never reachable from Python, so genuinely-tested functionality was dead
 // weight (PYSTREAMXL-004). They are now bridged here and surfaced through
 // `pystreamxl.analyzers`.
 
 use std::collections::HashMap;
-use streamxl_core::collaboration_detection::CollaborationDetector;
-use streamxl_core::cross_sheet_analysis::CrossSheetAnalyzer;
-use streamxl_core::incremental_recalculation::IncrementalRecalculator;
+use pystreamxl_core::collaboration_detection::CollaborationDetector;
+use pystreamxl_core::cross_sheet_analysis::CrossSheetAnalyzer;
+use pystreamxl_core::incremental_recalculation::IncrementalRecalculator;
 
 fn f32_map_to_pydict(py: Python<'_>, map: &HashMap<String, f32>) -> PyResult<Py<PyDict>> {
     let dict = PyDict::new(py);

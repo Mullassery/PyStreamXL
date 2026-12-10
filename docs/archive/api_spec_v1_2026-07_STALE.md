@@ -1,6 +1,6 @@
 # API Specification
 
-## `streamxl.read(path, sheet=None)`
+## `pystreamxl.read(path, sheet=None)`
 
 Streams rows from an XLSX file.
 
@@ -27,10 +27,10 @@ Streams rows from an XLSX file.
 **Example**
 
 ```python
-for row in streamxl.read("data.xlsx"):
+for row in pystreamxl.read("data.xlsx"):
     print(row)  # ['Name', 'Age', 42.0, True]
 ```
 
-## `streamxl.stream(path)`
+## `pystreamxl.stream(path)`
 
 Alias for `read()`.

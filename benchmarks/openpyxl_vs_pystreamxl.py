@@ -2,7 +2,7 @@
 Benchmark: openpyxl vs pystreamxl on large XLSX files.
 
 Usage:
-    python benchmarks/openpyxl_vs_streamxl.py benchmarks/large_file_test.xlsx
+    python benchmarks/openpyxl_vs_pystreamxl.py benchmarks/large_file_test.xlsx
 """
 
 import sys
@@ -24,7 +24,7 @@ def bench_openpyxl(path: str):
     return count, elapsed, peak / 1024 / 1024
 
 
-def bench_streamxl(path: str):
+def bench_pystreamxl(path: str):
     import pystreamxl
 
     tracemalloc.start()
@@ -44,5 +44,5 @@ if __name__ == "__main__":
     rows, t, mem = bench_openpyxl(path)
     print(f"openpyxl:  {rows:,} rows | {t:.2f}s | {mem:.1f} MB peak")
 
-    rows, t, mem = bench_streamxl(path)
+    rows, t, mem = bench_pystreamxl(path)
     print(f"pystreamxl:  {rows:,} rows | {t:.2f}s | {mem:.1f} MB peak")

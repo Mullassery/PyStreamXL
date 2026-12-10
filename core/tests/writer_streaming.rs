@@ -1,5 +1,5 @@
 //! Integration tests for the streaming/bounded-memory behavior of
-//! `streamxl_core::writer::XlsxWriter`.
+//! `pystreamxl_core::writer::XlsxWriter`.
 //!
 //! These tests exercise the real write path end-to-end: rows are written
 //! through the public `XlsxWriter` API, the resulting file is read back
@@ -8,9 +8,9 @@
 //! in-memory XML buffer is flushed periodically in bounded-size chunks
 //! rather than being held in full until `finish()`.
 
-use streamxl_core::sheet_parser::CellValue;
-use streamxl_core::stream::XlsxStream;
-use streamxl_core::writer::{WriteCell, XlsxWriter, FLUSH_THRESHOLD};
+use pystreamxl_core::sheet_parser::CellValue;
+use pystreamxl_core::stream::XlsxStream;
+use pystreamxl_core::writer::{WriteCell, XlsxWriter, FLUSH_THRESHOLD};
 
 fn temp_path(name: &str) -> std::path::PathBuf {
     let mut p = std::env::temp_dir();

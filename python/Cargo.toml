@@ -1,5 +1,5 @@
 [package]
-name = "streamxl-python"
+name = "pystreamxl-python"
 version.workspace = true
 edition.workspace = true
 
@@ -9,4 +9,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.29", features = ["extension-module"] }
-streamxl-core = { path = "../core" }
+pystreamxl-core = { path = "../core" }

@@ -1,4 +1,4 @@
-# StreamXL Security Audit
+# PyStreamXL Security Audit
 
 **Last Audited:** July 2026
 **Status:** Minimal security concerns; standard practices
