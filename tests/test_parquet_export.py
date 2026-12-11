@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 
 pa = pytest.importorskip("pyarrow")
-import pyarrow.parquet as pq
-from openpyxl import Workbook
+import pyarrow.parquet as pq  # noqa: E402
+from openpyxl import Workbook  # noqa: E402
 
-import pystreamxl
+import pystreamxl  # noqa: E402
 
 
 def _workbook(path: Path, rows):

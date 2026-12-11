@@ -67,7 +67,9 @@ def to_parquet(
         table = pa.Table.from_pylist(batch)
         if writer is None:
             columns = list(table.column_names)
-            writer = pq.ParquetWriter(destination, table.schema, compression=compression)
+            writer = pq.ParquetWriter(
+                destination, table.schema, compression=compression
+            )
         elif table.schema != writer.schema:
             raise ValueError(
                 "Arrow schema changed between batches; normalize column types "

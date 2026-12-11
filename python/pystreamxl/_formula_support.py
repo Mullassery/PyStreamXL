@@ -408,7 +408,10 @@ def detect_circular_references(cells: Iterable[FormulaCell]) -> List[List[str]]:
     }
     graph: Dict[str, set] = {}
     for label, cell in labels.items():
-        refs = {_normalize_ref(ref) for ref in FormulaAnalyzer.extract_references(cell.formula)}
+        refs = {
+            _normalize_ref(ref)
+            for ref in FormulaAnalyzer.extract_references(cell.formula)
+        }
         for start, end in FormulaAnalyzer.extract_ranges(cell.formula):
             refs.update(_expand_range(start, end))
         graph[label] = {ref for ref in refs if ref in labels}
