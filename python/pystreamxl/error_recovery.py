@@ -333,37 +333,76 @@ def validate_excel_file(
     report = ValidationReport(file_path=file_path, sheet_name="All")
 
     try:
-        # Try to read file with metadata to detect errors
-        rows = list(pystreamxl.read(file_path, with_formulas=True))
-        report.total_cells = sum(len(row) for row in rows)
+        sheet_names = pystreamxl.sheets(file_path)
+    except Exception as e:
+        report.add_error(
+            CellError(
+                category=ErrorCategory.PARSE_ERROR,
+                message=str(e),
+                severity=ErrorSeverity.FATAL,
+            )
+        )
+        return report
 
-        # Check for common issues
+    # Every sheet, not just the first: the report is for the whole workbook.
+    for sheet in sheet_names:
+        try:
+            rows = list(pystreamxl.read(file_path, sheet=sheet, with_formulas=True))
+        except Exception as e:
+            report.add_error(
+                CellError(
+                    category=ErrorCategory.PARSE_ERROR,
+                    message=f"sheet {sheet!r}: {e}",
+                    severity=ErrorSeverity.FATAL,
+                )
+            )
+            continue
+        report.total_cells += sum(len(row) for row in rows)
         for row_idx, row in enumerate(rows):
             for col_idx, cell in enumerate(row):
-                if isinstance(cell, dict):
-                    # Check for error values
-                    if isinstance(cell.get("value"), str):
-                        val = cell["value"]
-                        if val.startswith("#"):
-                            error = CellError(
-                                category=ErrorCategory.PARSE_ERROR,
-                                message=f"Error value in cell: {val}",
-                                cell_ref=f"{_num_to_col(col_idx)}{row_idx + 1}",
-                                row=row_idx,
-                                col=col_idx,
-                                severity=ErrorSeverity.WARNING,
-                            )
-                            report.add_error(error)
-
-    except Exception as e:
-        error = CellError(
-            category=ErrorCategory.PARSE_ERROR,
-            message=str(e),
-            severity=ErrorSeverity.FATAL,
-        )
-        report.add_error(error)
+                value = cell.get("value") if isinstance(cell, dict) else cell
+                if is_excel_error(value):
+                    ref = f"{_num_to_col(col_idx)}{row_idx + 1}"
+                    report.add_error(
+                        CellError(
+                            category=ErrorCategory.PARSE_ERROR,
+                            message=f"Error value in cell: {value}",
+                            cell_ref=ref if len(sheet_names) == 1 else f"{sheet}!{ref}",
+                            row=row_idx,
+                            col=col_idx,
+                            severity=ErrorSeverity.WARNING,
+                        )
+                    )
 
     return report
+
+
+# Excel's error values. Text that merely starts with "#" (a hashtag, an
+# issue number) is data, not an error.
+EXCEL_ERRORS = frozenset(
+    {
+        "#NULL!",
+        "#DIV/0!",
+        "#VALUE!",
+        "#REF!",
+        "#NAME?",
+        "#NUM!",
+        "#N/A",
+        "#GETTING_DATA",
+        "#SPILL!",
+        "#CALC!",
+        "#FIELD!",
+        "#BLOCKED!",
+        "#CONNECT!",
+        "#BUSY!",
+        "#UNKNOWN!",
+    }
+)
+
+
+def is_excel_error(value: Any) -> bool:
+    """True when ``value`` is one of Excel's error values (``#DIV/0!``, ...)."""
+    return isinstance(value, str) and value.strip().upper() in EXCEL_ERRORS
 
 
 def _num_to_col(num: int) -> str:

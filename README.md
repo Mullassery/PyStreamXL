@@ -232,6 +232,32 @@ pystreamxl dashboard --static # same sample data, clearly labeled "SAMPLE DATA â
 pystreamxl --version
 ```
 
+## Check a workbook before it is loaded (PAIF)
+
+`pystreamxl check` tests an .xlsx against a column contract and writes the
+result as PAIF 1.0, the finding format of the Data Pipeline Reliability &
+Quality family, so a bad export shows up in the same report as the pipeline
+that loads it:
+
+```bash
+pystreamxl check orders.xlsx --sheet Orders --dataset raw_orders \
+  --column order_id:int:required:unique --column amount:float --column placed:date \
+  --min-rows 1 --output orders.paif.json
+```
+
+* Contract: `--column NAME:TYPE[:required][:unique]`, TYPE one of `int`,
+  `float`, `number`, `string`, `date`, `datetime`, `bool`, `any`;
+  `--min-rows`; `--strict-columns` reports columns the contract does not name.
+* Each contracted column gets `datatypes`, `nullability` and `uniqueness`
+  checks; failures are findings (`STREAMXL.COLUMN.TYPE_MISMATCH`, `.NULLS`,
+  `.DUPLICATES`, `.MISSING`) with row numbers, never cell values.
+* Excel error values (`#DIV/0!`, `#REF!`, ...) and circular formulas are
+  findings too; an unreadable or oversized file is
+  `STREAMXL.FILE.UNREADABLE` / `STREAMXL.FILE.REJECTED`.
+* `--dataset raw_orders` links the sheet to `dataset:raw_orders`, the table
+  other tools check. Exit codes: 0 ok, 1 a finding at `--fail-on` (default
+  `high`), 2 bad input.
+
 ## Security
 
 - **Path & size validation** â€” `validate_read_path()` / `validate_write_path()` reject
