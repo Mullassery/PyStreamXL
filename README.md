@@ -349,6 +349,29 @@ cargo test --release --all-features
 - [PyTokenCalc](../PyTokenCalc) — LLM token counting and cost estimation
 - [Browse all projects](../Mullassery-profile)
 
+## Which family tools are here: `pystreamxl family`
+
+PyStreamXL is one of the 16 tools of the Data Pipeline Reliability & Quality family, which hand
+findings to each other as PAIF 1.0 files ([who owns what](https://github.com/Mullassery/PyTaskWireCheck/blob/main/docs/family/ownership.md)).
+`pystreamxl family` shows, from what is on this machine:
+
+- which of the other tools are installed (in this Python environment, or on `PATH`), their
+  versions and what each one covers; a tool found on `PATH` that cannot run is reported as
+  broken, with the reason;
+- which pipeline phases none of the installed tools covers, and which tool would;
+- each tool's newest report in the findings inbox (`PAIF_OUTPUT_DIR`, or `--inbox DIR`):
+  when it ran, which command, and how many findings of each severity.
+
+```bash
+pystreamxl family              # readable report
+pystreamxl family --json       # family-report/1 JSON
+pystreamxl family --no-probe   # do not run '<tool> --version' on the tools found
+```
+
+It exits 0, or 2 when `--inbox` names a directory that does not exist. Every PAIF report PyStreamXL writes carries the
+same view, without running anything, under `provenance.family`; `PAIF_FAMILY=0` leaves it
+out.
+
 ## License
 
 This project is licensed under the [Apache License 2.0](LICENSE).

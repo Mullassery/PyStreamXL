@@ -13,6 +13,11 @@ time — see `git log` and GitHub Releases for that history.
 ## [6.3.0] - 2026-12-14
 
 ### Added
+- `pystreamxl family [--json] [--inbox DIR] [--no-probe]`: which tools of the Data Pipeline
+  Reliability & Quality family are installed (versions, what each covers, and any found on
+  `PATH` that cannot run), which pipeline phases none of them covers, and each tool's newest
+  report in the findings inbox. Every PAIF report carries the same view under
+  `provenance.family` (`PAIF_FAMILY=0` leaves it out).
 - `pystreamxl check FILE --column NAME:TYPE[:required][:unique]` (with `--sheet`, `--min-rows`,
   `--strict-columns`, `--dataset`, `--output`, `--fail-on`) tests a workbook against a column
   contract and writes PAIF: types, nulls, uniqueness, row counts, missing or unexpected columns,

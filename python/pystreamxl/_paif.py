@@ -16,6 +16,9 @@ Works alone and inside a workflow:
   correlation id.
 * ``PAIF_WINDOW_START`` / ``PAIF_WINDOW_END`` / ``PAIF_WATERMARK`` /
   ``PAIF_ALLOWED_LATENESS`` describe the data slice when the CLI does not.
+* ``provenance.family`` lists the family's tools installed here, the
+  pipeline phases none of them covers, and (with ``PAIF_OUTPUT_DIR``) each
+  one's newest inbox report; ``PAIF_FAMILY=0`` leaves it out.
 * With ``opentelemetry-api`` installed and a tracer provider configured, the
   run is also recorded as a span (OpenTelemetry's guidance for libraries:
   depend on the API only, and do nothing when no SDK is configured).
@@ -44,7 +47,7 @@ _DURATION = re.compile(r"^(\d+)([smhd])$")
 
 
 def fingerprint(tool: str, rule_id: str, resource_id: str, discriminator: str = "") -> str:
-    joined = "\x1f".join((tool, rule_id, resource_id, discriminator))
+    joined = f"{tool}\x1f{rule_id}\x1f{resource_id}\x1f{discriminator}"
     return "sha256:" + hashlib.sha256(joined.encode("utf-8")).hexdigest()
 
 
@@ -191,6 +194,7 @@ class PaifDocument:
         environ: Mapping[str, str] | None = None,
     ) -> None:
         env = os.environ if environ is None else environ
+        self._env = env
         self.tool = tool
         self.version = version
         self.rule_set_version = rule_set_version
@@ -299,6 +303,23 @@ class PaifDocument:
         ranks = [SEVERITIES.index(f["severity"]) for f in self.findings]
         return SEVERITIES[min(ranks)] if ranks else None
 
+
+    def _provenance(self) -> dict[str, Any]:
+        """Provenance, plus ``family``: which family tools are installed here,
+        the pipeline phases none of them covers, and each one's newest report
+        in the findings inbox (``_family.py``). ``PAIF_FAMILY=0`` leaves it
+        out. Worked out once per document."""
+        if not hasattr(self, "_family"):
+            try:
+                from . import _family
+            except ImportError as exc:  # a build that left the module out
+                self._family = {"error": f"family scan unavailable: {exc}"}
+            else:
+                self._family = _family.provenance_block(self.tool, env=self._env)
+        if self._family is None:
+            return self.provenance
+        return {**self.provenance, "family": self._family}
+
     def to_dict(self) -> dict[str, Any]:
         doc: dict[str, Any] = {
             "paif_version": PAIF_VERSION,
@@ -306,7 +327,7 @@ class PaifDocument:
             "generated_at": self.generated_at,
             "correlation_id": self.correlation_id,
             "trace": dict(self.trace),
-            "provenance": self.provenance,
+            "provenance": self._provenance(),
             "findings": self.findings,
         }
         if self.rule_set_version:
@@ -383,7 +404,7 @@ def otel_span(
     try:
         from opentelemetry import trace as ot_trace  # type: ignore[import-not-found]
         from opentelemetry.propagate import extract  # type: ignore[import-not-found]
-    except Exception:  # pragma: no cover - optional dependency
+    except ImportError:  # pragma: no cover - optional dependency
         yield
         return
     carrier = {"traceparent": os.environ["TRACEPARENT"]} if os.environ.get("TRACEPARENT") else {}

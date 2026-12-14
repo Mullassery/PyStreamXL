@@ -1,0 +1,298 @@
+{
+  "family": "Data Pipeline Reliability & Quality",
+  "registry_version": "1",
+  "ownership": "https://github.com/Mullassery/PyTaskWireCheck/blob/main/docs/family/ownership.md",
+  "phases": [
+    {
+      "id": "code",
+      "name": "1. Code and design",
+      "question": "Is the pipeline code structured the way we think, and what did this PR change?"
+    },
+    {
+      "id": "build",
+      "name": "2. Build and deploy",
+      "question": "Will this DAG, dbt project or streaming job behave once deployed?"
+    },
+    {
+      "id": "dependencies",
+      "name": "3. Dependencies and exposure",
+      "question": "Are the libraries, hosts and APIs the pipeline relies on safe?"
+    },
+    {
+      "id": "ingest",
+      "name": "4. Ingest",
+      "question": "Did the data that arrived match its contract, on time, with consent?"
+    },
+    {
+      "id": "transform",
+      "name": "5. Transform",
+      "question": "Are incremental loads, SCD2 history and batch/stream merges correct?"
+    },
+    {
+      "id": "serve",
+      "name": "6. Serve and activate",
+      "question": "Is what reaches dashboards and destinations fresh, typed, allowed, and delivered?"
+    },
+    {
+      "id": "operate",
+      "name": "7. Operate",
+      "question": "Is it fast enough, and what breaks if this fails?"
+    },
+    {
+      "id": "assure",
+      "name": "8. Assure",
+      "question": "Taken together, can we ship and trust this run?"
+    },
+    {
+      "id": "test_data",
+      "name": "Test data",
+      "question": "Can we test without production data?"
+    }
+  ],
+  "tools": [
+    {
+      "name": "CodeAtlas",
+      "distribution": "codeatlas-rs",
+      "commands": [
+        "codeatlas"
+      ],
+      "layer": "design",
+      "phases": [
+        "code"
+      ],
+      "owns": "Code architecture: components, call graph, PR architecture diff",
+      "paif_command": "codeatlas diff --format paif",
+      "rule_prefix": "ATLAS.",
+      "repository": "https://github.com/Mullassery/CodeAtlas"
+    },
+    {
+      "name": "PyAirflowTester",
+      "distribution": "pyairflowtester",
+      "commands": [
+        "pyairflowtester"
+      ],
+      "layer": "design",
+      "phases": [
+        "build"
+      ],
+      "owns": "Airflow DAG and airflow.cfg static checks; which DAG tasks run which dbt models",
+      "paif_command": "pyairflowtester scan --format paif",
+      "rule_prefix": "AIRFLOW.",
+      "repository": "https://github.com/Mullassery/PyAirflowTester"
+    },
+    {
+      "name": "PyDBTGuard",
+      "distribution": "pydbtguard",
+      "commands": [
+        "pydbtguard"
+      ],
+      "layer": "design",
+      "phases": [
+        "build",
+        "transform",
+        "serve"
+      ],
+      "owns": "dbt project static analysis: tests, coverage, contracts, freshness and PII configuration",
+      "paif_command": "pydbtguard check --format paif",
+      "rule_prefix": "DBT.",
+      "repository": "https://github.com/Mullassery/PyDBTGuard"
+    },
+    {
+      "name": "PyBeamGuard",
+      "distribution": "pybeamguard",
+      "commands": [
+        "pybeamguard"
+      ],
+      "layer": "design",
+      "phases": [
+        "build"
+      ],
+      "owns": "Beam, Flink and Spark job static analysis",
+      "paif_command": "pybeamguard analyze --paif",
+      "rule_prefix": "BEAM.",
+      "repository": "https://github.com/Mullassery/PyBeamGuard"
+    },
+    {
+      "name": "PyAPICheck",
+      "distribution": "pyapicheck",
+      "commands": [
+        "pyapicheck"
+      ],
+      "layer": "design",
+      "phases": [
+        "dependencies"
+      ],
+      "owns": "Security of the APIs a pipeline exposes or calls",
+      "paif_command": "pyapicheck discover SPEC --paif",
+      "rule_prefix": "API.",
+      "repository": "https://github.com/Mullassery/PyAPICheck"
+    },
+    {
+      "name": "StatGuardian",
+      "distribution": "statguardian",
+      "commands": [
+        "statguardian"
+      ],
+      "layer": "runtime",
+      "phases": [
+        "ingest",
+        "transform",
+        "serve"
+      ],
+      "owns": "Quality of the data itself: types, nulls, drift, freshness, late data, SCD2, consent, PII",
+      "paif_command": "statguardian validate --format paif",
+      "rule_prefix": "SG.",
+      "repository": "https://github.com/Mullassery/StatGuardian"
+    },
+    {
+      "name": "PyPerfGuard",
+      "distribution": "pyperfguard",
+      "commands": [
+        "pyperfguard"
+      ],
+      "layer": "runtime",
+      "phases": [
+        "operate"
+      ],
+      "owns": "Measured performance and regressions against a baseline",
+      "paif_command": "pyperfguard check --paif PATH",
+      "rule_prefix": "PERF.",
+      "repository": "https://github.com/Mullassery/PyPerfGuard"
+    },
+    {
+      "name": "PyTaskWireCheck",
+      "distribution": "PyTaskWireCheck",
+      "commands": [
+        "pytaskwirecheck"
+      ],
+      "layer": "runtime",
+      "phases": [
+        "assure"
+      ],
+      "owns": "Runs the tools as a team: merge, gate, score, history, triggers, telemetry",
+      "paif_command": "pytaskwirecheck assure collect --inbox DIR",
+      "rule_prefix": "TASKWIRE.",
+      "repository": "https://github.com/Mullassery/PyTaskWireCheck"
+    },
+    {
+      "name": "PyBlastRadius",
+      "distribution": "pyblastradius",
+      "commands": [
+        "pyblastradius"
+      ],
+      "layer": "impact",
+      "phases": [
+        "operate"
+      ],
+      "owns": "Cross-system dependency graph and failure-cascade blast radius",
+      "paif_command": "pyblastradius assess --findings DIR",
+      "rule_prefix": "BLAST.",
+      "repository": "https://github.com/Mullassery/PyBlastRadius"
+    },
+    {
+      "name": "PyDependencyCheck",
+      "distribution": "pydependencycheck",
+      "commands": [
+        "pydependencycheck"
+      ],
+      "layer": "supply_chain",
+      "phases": [
+        "dependencies"
+      ],
+      "owns": "Why each Python dependency exists, and whether it is used, licensed and healthy",
+      "paif_command": "pydependencycheck check --format paif",
+      "rule_prefix": "DEPCHECK.",
+      "repository": "https://github.com/Mullassery/PyDependencyCheck"
+    },
+    {
+      "name": "PyDeepMesh",
+      "distribution": "pydeepmesh",
+      "commands": [
+        "pydeepmesh"
+      ],
+      "layer": "supply_chain",
+      "phases": [
+        "dependencies"
+      ],
+      "owns": "Vulnerability matching and SBOMs, all ecosystems",
+      "paif_command": "pydeepmesh audit --format paif",
+      "rule_prefix": "MESH.",
+      "repository": "https://github.com/Mullassery/PyDeepMesh"
+    },
+    {
+      "name": "PyNetworkIntel",
+      "distribution": "pynetworkintel",
+      "commands": [
+        "pynetworkintel"
+      ],
+      "layer": "supply_chain",
+      "phases": [
+        "dependencies"
+      ],
+      "owns": "Hosts and services on the network, and their CVEs",
+      "paif_command": "pynetworkintel scan --output paif",
+      "rule_prefix": "NETINTEL.",
+      "repository": "https://github.com/Mullassery/PyNetworkIntel"
+    },
+    {
+      "name": "PySynthData",
+      "distribution": "pysynthdata",
+      "commands": [
+        "pysynthdata"
+      ],
+      "layer": "data",
+      "phases": [
+        "test_data"
+      ],
+      "owns": "Synthetic test data and its fidelity",
+      "paif_command": "pysynthdata generate --paif PATH",
+      "rule_prefix": "SYNTH.",
+      "repository": "https://github.com/Mullassery/PySynthData"
+    },
+    {
+      "name": "PyStreamXL",
+      "distribution": "pystreamxl",
+      "commands": [
+        "pystreamxl"
+      ],
+      "layer": "data",
+      "phases": [
+        "ingest"
+      ],
+      "owns": "Large Excel input and output, and Excel contracts before load",
+      "paif_command": "pystreamxl check FILE",
+      "rule_prefix": "STREAMXL.",
+      "repository": "https://github.com/Mullassery/PyStreamXL"
+    },
+    {
+      "name": "PyWeatherEnriched",
+      "distribution": "pyweatherenriched",
+      "commands": [
+        "pyweatherenriched"
+      ],
+      "layer": "data",
+      "phases": [
+        "ingest"
+      ],
+      "owns": "Weather and climate enrichment, and the rows it could not fill",
+      "paif_command": "pyweatherenriched enrich --paif PATH",
+      "rule_prefix": "WEATHER.",
+      "repository": "https://github.com/Mullassery/PyWeatherEnriched"
+    },
+    {
+      "name": "PyReverseETL",
+      "distribution": "PyReverseETL",
+      "commands": [
+        "pyreverseetl"
+      ],
+      "layer": "activation",
+      "phases": [
+        "serve"
+      ],
+      "owns": "Warehouse tables to CRMs, marketing tools and webhooks; rows sent, refused and held back",
+      "paif_command": "pyreverseetl execute ID --paif PATH",
+      "rule_prefix": "REVERSE_ETL.",
+      "repository": "https://github.com/Mullassery/PyReverseETL"
+    }
+  ]
+}

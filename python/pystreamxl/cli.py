@@ -2,7 +2,7 @@
 
 import sys
 import argparse
-from pystreamxl import __version__
+from pystreamxl import __version__, _family
 from pystreamxl.cli_dashboard import PyStreamXLDashboard
 
 
@@ -169,6 +169,10 @@ def main(argv=None):
         help="Exit 1 when a finding is at least this severe (default: high)",
     )
     check_parser.set_defaults(func=check_command)
+
+    family_parser = subparsers.add_parser("family", help=_family.HELP)
+    _family.configure_parser(family_parser)
+    family_parser.set_defaults(func=lambda a: _family.run_args(a, "PyStreamXL"))
 
     parser.add_argument(
         "--version", action="version", version=f"PyStreamXL {__version__}"
