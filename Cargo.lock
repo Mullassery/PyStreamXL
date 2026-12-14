@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "pystreamxl-core"
-version = "6.2.1"
+version = "6.3.0"
 dependencies = [
  "pyo3",
  "quick-xml",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "pystreamxl-python"
-version = "6.2.1"
+version = "6.3.0"
 dependencies = [
  "pyo3",
  "pystreamxl-core",

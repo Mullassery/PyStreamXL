@@ -11,8 +11,8 @@ name: Release
 #   - a PYPI_API_TOKEN (or PYPI_TOKEN) repository secret, or
 #   - a PyPI trusted publisher for this repo, workflow `release.yml` and
 #     environment `pypi`, plus the repository variable PYPI_TRUSTED_PUBLISHING=true.
-# Without either, the publish job stops after printing what is missing and the
-# wheels stay downloadable as run artifacts.
+# Without either, the publish job fails, saying what is missing; the wheels
+# stay downloadable as run artifacts.
 
 on:
   push:
@@ -167,7 +167,10 @@ jobs:
           if [ -n "$TOKEN" ] || [ "$TRUSTED" = "true" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Not publishing: add a PYPI_API_TOKEN secret, or configure a PyPI trusted publisher (workflow release.yml, environment pypi) and set PYPI_TRUSTED_PUBLISHING=true."
+            # A release that was asked to publish and could not must fail, not pass
+            # green with nothing on PyPI.
+            echo "::error::Not publishing: add a PYPI_API_TOKEN secret, or configure a PyPI trusted publisher (workflow release.yml, environment pypi) and set PYPI_TRUSTED_PUBLISHING=true."
+            exit 1
           fi
       - uses: actions/download-artifact@v4
         if: steps.gate.outputs.ok == 'true'

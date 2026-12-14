@@ -10,6 +10,21 @@ time — see `git log` and GitHub Releases for that history.
 
 ## [Unreleased]
 
+## [6.3.0] - 2026-12-14
+
+### Added
+- `pystreamxl check FILE --column NAME:TYPE[:required][:unique]` (with `--sheet`, `--min-rows`,
+  `--strict-columns`, `--dataset`, `--output`, `--fail-on`) tests a workbook against a column
+  contract and writes PAIF: types, nulls, uniqueness, row counts, missing or unexpected columns,
+  Excel error values and circular formulas. Row numbers only, never cell values. Part of the Data Pipeline Reliability & Quality family: findings are written as PAIF 1.0, the family's shared format, and with `PAIF_OUTPUT_DIR` set a copy goes to the family's inbox, where PyTaskWireCheck merges them.
+
+### Fixed
+- A release with no PyPI publishing method configured (no `PYPI_API_TOKEN` secret, no trusted
+  publisher) now fails, saying what is missing. Before, it passed green with nothing on PyPI.
+- `validate_excel_file` validated only the first sheet although it reported "All", and treated
+  any text starting with `#` as an Excel error; it now checks every sheet and only Excel's error
+  values.
+
 ## [6.2.1] - 2026-12-10
 
 ### Added
