@@ -39,14 +39,29 @@ def workbook(tmp_path):
 def _check(capsys, *argv):
     code = main(["check", *argv])
     captured = capsys.readouterr()
-    return code, (json.loads(captured.out) if captured.out.strip() else None), captured.err
+    return (
+        code,
+        (json.loads(captured.out) if captured.out.strip() else None),
+        captured.err,
+    )
 
 
 def test_contract_findings_and_checks(workbook, capsys):
     code, doc, _ = _check(
-        capsys, str(workbook), "--column", "order_id:int:required:unique", "--column", "amount:float",
-        "--column", "placed:date", "--column", "region:string", "--min-rows", "10",
-        "--dataset", "raw_orders",
+        capsys,
+        str(workbook),
+        "--column",
+        "order_id:int:required:unique",
+        "--column",
+        "amount:float",
+        "--column",
+        "placed:date",
+        "--column",
+        "region:string",
+        "--min-rows",
+        "10",
+        "--dataset",
+        "raw_orders",
     )
     _validate(doc)
     assert code == 1
@@ -55,25 +70,41 @@ def test_contract_findings_and_checks(workbook, capsys):
     assert by_rule["STREAMXL.COLUMN.NULLS"]["evidence"]["rows"] == [5]
     assert by_rule["STREAMXL.COLUMN.DUPLICATES"]["evidence"]["rows_involved"] == 2
     assert by_rule["STREAMXL.COLUMN.MISSING"]["category"] == "schema_evolution"
-    assert by_rule["STREAMXL.SHEET.TOO_FEW_ROWS"]["evidence"] == {"rows": 4, "min_rows": 10}
+    assert by_rule["STREAMXL.SHEET.TOO_FEW_ROWS"]["evidence"] == {
+        "rows": 4,
+        "min_rows": 10,
+    }
     # only real Excel errors, not text that starts with "#"
     assert by_rule["STREAMXL.CELL.ERROR_VALUE"]["evidence"]["cells"] == ["D3"]
     finding = by_rule["STREAMXL.COLUMN.TYPE_MISMATCH"]
     assert finding["resource"]["id"] == "excel.sheet:orders.xlsx!Sheet1"
-    assert {"id": "dataset:raw_orders", "relation": "same_as"} in finding["related_resources"]
+    assert {"id": "dataset:raw_orders", "relation": "same_as"} in finding[
+        "related_resources"
+    ]
     # values never leave the workbook
     assert "oops" not in json.dumps(doc)
-    kinds = {(c["kind"], c["resource"].split("#")[-1]): c["passed"] for c in doc["checks"]}
+    kinds = {
+        (c["kind"], c["resource"].split("#")[-1]): c["passed"] for c in doc["checks"]
+    }
     assert kinds[("datatypes", "placed")] is True
     assert kinds[("uniqueness", "order_id")] is False
-    assert doc["counts"] == [{"resource": "excel.sheet:orders.xlsx!Sheet1", "count": 4, "stage": "input"}]
+    assert doc["counts"] == [
+        {"resource": "excel.sheet:orders.xlsx!Sheet1", "count": 4, "stage": "input"}
+    ]
 
 
 def test_clean_sheet_passes(tmp_path, capsys):
     path = tmp_path / "ok.xlsx"
     pystreamxl.write(str(path), [["id", "name"], [1, "a"], [2, "b"]])
-    code, doc, _ = _check(capsys, str(path), "--column", "id:int:required:unique", "--strict-columns",
-                          "--column", "name:string")
+    code, doc, _ = _check(
+        capsys,
+        str(path),
+        "--column",
+        "id:int:required:unique",
+        "--strict-columns",
+        "--column",
+        "name:string",
+    )
     _validate(doc)
     assert code == 0 and doc["findings"] == []
     assert all(c["passed"] for c in doc["checks"])
@@ -103,7 +134,10 @@ def test_bad_input_exits_2(tmp_path, capsys, workbook):
     not_xlsx.write_text("a,b\n1,2\n")
     code, doc, _ = _check(capsys, str(not_xlsx))
     assert code == 1
-    assert doc["findings"][0]["rule_id"] in ("STREAMXL.FILE.UNREADABLE", "STREAMXL.FILE.REJECTED")
+    assert doc["findings"][0]["rule_id"] in (
+        "STREAMXL.FILE.UNREADABLE",
+        "STREAMXL.FILE.REJECTED",
+    )
 
 
 def test_types_and_column_specs():

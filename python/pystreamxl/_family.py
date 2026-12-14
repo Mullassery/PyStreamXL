@@ -40,10 +40,10 @@ from typing import Any
 FORMAT = "family-report/1"
 SEVERITIES = ("critical", "high", "medium", "low", "info")
 REGISTRY_FILE = Path(__file__).with_name("_family.json")
-HELP = (
-    "show which family tools are installed, what they cover, and their latest reports"
-)
+HELP = "show which family tools are here, what they cover, and their latest reports"
 _INBOX_SUFFIX = ".paif.json"
+_DROP = "where the tools drop PAIF copies"
+_NO_INBOX = f"no findings inbox: set PAIF_OUTPUT_DIR ({_DROP}) or pass --inbox DIR"
 _OFF = {"0", "off", "false", "no"}
 _ABSENT = ("missing", "broken")
 
@@ -67,25 +67,21 @@ def load_registry(path: Path | None = None) -> dict[str, Any]:
             "without its _family.json data file. Reinstall the package."
         ) from None
     except (OSError, ValueError) as exc:
-        raise FamilyError(
-            f"could not read the family tool list {path}: {exc}"
-        ) from None
+        message = f"could not read the family tool list {path}: {exc}"
+        raise FamilyError(message) from None
     problems = _registry_problems(data)
     if problems:
-        raise FamilyError(
-            f"the family tool list {path} is invalid: {'; '.join(problems)}"
-        )
-    return data
+        joined = "; ".join(problems)
+        raise FamilyError(f"the family tool list {path} is invalid: {joined}")
+    registry: dict[str, Any] = data
+    return registry
 
 
 def _registry_problems(data: Any) -> list[str]:
     if not isinstance(data, dict):
         return ["the top level is not an object"]
-    problems = [
-        f"'{key}' is missing"
-        for key in ("family", "registry_version", "phases", "tools")
-        if key not in data
-    ]
+    required = ("family", "registry_version", "phases", "tools")
+    problems = [f"'{key}' is missing" for key in required if key not in data]
     phase_ids = {p.get("id") for p in data.get("phases", []) if isinstance(p, dict)}
     seen = set()
     for i, tool in enumerate(data.get("tools", [])):
@@ -127,7 +123,8 @@ def _distribution_version(distribution: str) -> str | None:
 
 
 _VERSION_RE = re.compile(
-    r"(?:^|[^0-9A-Za-z.])[vV]?(\d+\.\d+(?:\.\d+)?(?:[-.+]?[0-9A-Za-z.]+)?)"
+    # A version like 1.2, 1.2.3 or v1.2.3-rc1, not part of a longer word.
+    r"(?:^|[^0-9A-Za-z.])[vV]?(\d+\.\d+(?:\.\d+)?(?:[-.+]?[0-9A-Za-z.]+)?)",
 )
 
 
@@ -145,7 +142,8 @@ def _shebang(executable: str) -> str | None:
 
 
 def _probe_version(
-    executable: str, timeout: float = 10.0
+    executable: str,
+    timeout: float = 10.0,
 ) -> tuple[str | None, str | None]:
     """Run ``<command> --version``: (version, None), or (None, why it failed)."""
     try:
@@ -161,10 +159,8 @@ def _probe_version(
     except FileNotFoundError as exc:
         interpreter = _shebang(executable)
         if interpreter and not Path(interpreter).exists():
-            return None, (
-                f"{executable} cannot run: its interpreter {interpreter} "
-                "no longer exists"
-            )
+            gone = f"its interpreter {interpreter} no longer exists"
+            return None, f"{executable} cannot run: {gone}"
         return None, f"'{executable} --version' could not start: {exc}"
     except (OSError, subprocess.SubprocessError) as exc:
         return None, f"'{executable} --version' could not start: {exc}"
@@ -251,7 +247,9 @@ def _summarise(doc: Mapping[str, Any], path: Path, now: _dt.datetime) -> dict[st
 
 
 def read_inbox(
-    inbox: Path, registry: Mapping[str, Any], now: _dt.datetime | None = None
+    inbox: Path,
+    registry: Mapping[str, Any],
+    now: _dt.datetime | None = None,
 ) -> dict[str, Any]:
     """The newest report of each tool in ``inbox``, plus how many it holds.
 
@@ -307,7 +305,10 @@ def read_inbox(
 
 
 def _tool_row(
-    entry: Mapping[str, Any], me: str, version: str | None, probe: bool
+    entry: Mapping[str, Any],
+    me: str,
+    version: str | None,
+    probe: bool,
 ) -> dict[str, Any]:
     row = dict(entry)
     if entry["name"] == me:
@@ -320,9 +321,8 @@ def _tool_row(
             row["status"] = "broken"
             row["error"] = found["error"]
         else:
-            row["status"] = {"distribution": "installed", "path": "on_path"}.get(
-                found["how"] or "", "missing"
-            )
+            statuses = {"distribution": "installed", "path": "on_path"}
+            row["status"] = statuses.get(found["how"] or "", "missing")
     row.update(
         version=found["version"],
         path=found["path"],
@@ -366,11 +366,8 @@ def build_report(
     phases = []
     for phase in registry["phases"]:
         covering = [t["name"] for t in present if phase["id"] in t["phases"]]
-        would = [
-            t["name"]
-            for t in tools
-            if phase["id"] in t["phases"] and t["status"] in _ABSENT
-        ]
+        absent = [t for t in tools if t["status"] in _ABSENT]
+        would = [t["name"] for t in absent if phase["id"] in t["phases"]]
         phases.append(
             dict(
                 phase,
@@ -389,8 +386,7 @@ def build_report(
     else:
         inbox_view = {
             "path": None,
-            "note": "no findings inbox: set PAIF_OUTPUT_DIR (where the tools drop "
-            "PAIF copies) or pass --inbox DIR",
+            "note": _NO_INBOX,
         }
     return {
         "format": FORMAT,
@@ -474,10 +470,10 @@ def _render_tools(report: Mapping[str, Any], width: int) -> list[str]:
     for t in report["tools"]:
         if t["status"] in _ABSENT:
             continue
-        out.append(
-            f"  {t['name']:<{width}}  {t['version'] or '?':<10} "
-            f"{notes[t['status']]:<12} {', '.join(t['phases'])}"
-        )
+        version = t["version"] or "?"
+        phases = ", ".join(t["phases"])
+        status = notes[t["status"]]
+        out.append(f"  {t['name']:<{width}}  {version:<10} {status:<12} {phases}")
         out.append(f"  {pad}  {t['owns']}")
         if t.get("paif_command"):
             out.append(f"  {pad}  PAIF: {t['paif_command']}")
@@ -491,10 +487,8 @@ def _render_tools(report: Mapping[str, Any], width: int) -> list[str]:
     if missing:
         out += ["", f"Not installed: {len(missing)}"]
         iw = max(len(t["install"]) for t in missing)
-        out += [
-            f"  {t['name']:<{width}}  {t['install']:<{iw}}  {t['owns']}"
-            for t in missing
-        ]
+        for t in missing:
+            out.append(f"  {t['name']:<{width}}  {t['install']:<{iw}}  {t['owns']}")
     return out
 
 
@@ -583,9 +577,8 @@ def run(
     except FamilyError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    stream.write(
-        json.dumps(report, indent=2) + "\n" if as_json else render_text(report)
-    )
+    text = json.dumps(report, indent=2) + "\n" if as_json else render_text(report)
+    stream.write(text)
     return 0
 
 
@@ -606,9 +599,8 @@ def main(
     version: str | None = None,
     prog: str | None = None,
 ) -> int:
-    parser = argparse.ArgumentParser(
-        prog=prog, description=f"{HELP[0].upper()}{HELP[1:]}."
-    )
+    description = f"{HELP[0].upper()}{HELP[1:]}."
+    parser = argparse.ArgumentParser(prog=prog, description=description)
     configure_parser(parser)
     args = parser.parse_args(list(argv) if argv is not None else None)
     return run_args(args, tool, version)

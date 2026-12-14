@@ -21,9 +21,9 @@ TOOL = "PyStreamXL"
 
 
 def _command() -> str:
-    found = shutil.which("pystreamxl", path=str(Path(sys.executable).parent)) or shutil.which(
-        "pystreamxl"
-    )
+    found = shutil.which(
+        "pystreamxl", path=str(Path(sys.executable).parent)
+    ) or shutil.which("pystreamxl")
     assert found, "the pystreamxl command is not installed; install the package first"
     return found
 

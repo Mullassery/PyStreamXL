@@ -54,13 +54,17 @@ def parse_column(spec: str) -> ColumnRule:
     name = parts[0].strip()
     if not name:
         raise ContractError(f"--column {spec!r}: the column name is empty")
-    kind = (parts[1].strip().lower() if len(parts) > 1 and parts[1].strip() else "any")
+    kind = parts[1].strip().lower() if len(parts) > 1 and parts[1].strip() else "any"
     if kind not in TYPES:
-        raise ContractError(f"--column {spec!r}: unknown type {kind!r}; use one of {', '.join(TYPES)}")
+        raise ContractError(
+            f"--column {spec!r}: unknown type {kind!r}; use one of {', '.join(TYPES)}"
+        )
     flags = {p.strip().lower() for p in parts[2:] if p.strip()}
     unknown = flags - {"required", "unique"}
     if unknown:
-        raise ContractError(f"--column {spec!r}: unknown flag(s) {sorted(unknown)}; use required, unique")
+        raise ContractError(
+            f"--column {spec!r}: unknown flag(s) {sorted(unknown)}; use required, unique"
+        )
     return ColumnRule(name, kind, "required" in flags, "unique" in flags)
 
 
@@ -91,7 +95,9 @@ def matches(value: Any, kind: str) -> bool:
     if isinstance(value, bool):
         return False
     if kind == "int":
-        return isinstance(value, int) or (isinstance(value, float) and value.is_integer())
+        return isinstance(value, int) or (
+            isinstance(value, float) and value.is_integer()
+        )
     if kind in ("float", "number"):
         return isinstance(value, (int, float))
     if kind == "string":
@@ -136,11 +142,27 @@ def check_sheet(
     resource = sheet_id(path, sheet)
     related = [{"id": f"dataset:{dataset}", "relation": "same_as"}] if dataset else []
 
-    def add(rule: str, severity: str, category: str, message: str, evidence: Dict[str, Any],
-            recommendation: str, discriminator: str = "") -> None:
-        doc.add(rule, severity, category, resource, message, evidence=evidence,
-                recommendation=recommendation, related=related, discriminator=discriminator,
-                path=path)
+    def add(
+        rule: str,
+        severity: str,
+        category: str,
+        message: str,
+        evidence: Dict[str, Any],
+        recommendation: str,
+        discriminator: str = "",
+    ) -> None:
+        doc.add(
+            rule,
+            severity,
+            category,
+            resource,
+            message,
+            evidence=evidence,
+            recommendation=recommendation,
+            related=related,
+            discriminator=discriminator,
+            path=path,
+        )
 
     header: Optional[List[Any]] = None
     positions: Dict[str, int] = {}
@@ -158,7 +180,11 @@ def check_sheet(
         for c, cell in enumerate(row):
             if isinstance(cell, dict) and cell.get("formula"):
                 formula = str(cell["formula"])
-                formulas.append(FormulaCell(r, c, formula if formula.startswith("=") else "=" + formula))
+                formulas.append(
+                    FormulaCell(
+                        r, c, formula if formula.startswith("=") else "=" + formula
+                    )
+                )
         for c, value in enumerate(values):
             if is_excel_error(value):
                 errors.setdefault(c, []).append(f"{_col(c)}{r + 1}")
@@ -183,14 +209,20 @@ def check_sheet(
             if not matches(value, rule.type):
                 bad_type.setdefault(rule.name, []).append(r + 1)
             if rule.unique:
-                key = repr(value) if not isinstance(value, float) or not value.is_integer() else repr(int(value))
+                key = (
+                    repr(value)
+                    if not isinstance(value, float) or not value.is_integer()
+                    else repr(int(value))
+                )
                 seen.setdefault(rule.name, Counter())[key] += 1
 
     header = header or []
     for rule in columns:
         if rule.name not in positions:
             add(
-                "STREAMXL.COLUMN.MISSING", "high", "schema_evolution",
+                "STREAMXL.COLUMN.MISSING",
+                "high",
+                "schema_evolution",
                 f"Column {rule.name!r} is not in the header of {sheet!r}; the load expects it.",
                 {"column": rule.name, "header": header[:100]},
                 "Restore the column, or update the contract if it was renamed on purpose.",
@@ -199,24 +231,41 @@ def check_sheet(
             continue
         bad = bad_type.get(rule.name, [])
         if rule.type != "any":
-            doc.check("datatypes", f"{resource}#{rule.name}", not bad,
-                      f"{len(bad)} value(s) are not {rule.type}")
+            doc.check(
+                "datatypes",
+                f"{resource}#{rule.name}",
+                not bad,
+                f"{len(bad)} value(s) are not {rule.type}",
+            )
         if bad:
             add(
-                "STREAMXL.COLUMN.TYPE_MISMATCH", "high", "data_quality",
+                "STREAMXL.COLUMN.TYPE_MISMATCH",
+                "high",
+                "data_quality",
                 f"{len(bad)} value(s) in {rule.name!r} are not {rule.type} "
                 f"(first at row {bad[0]}).",
-                {"column": rule.name, "expected": rule.type, "count": len(bad), "rows": bad[:_SAMPLE]},
+                {
+                    "column": rule.name,
+                    "expected": rule.type,
+                    "count": len(bad),
+                    "rows": bad[:_SAMPLE],
+                },
                 f"Fix the cells, or force the column to {rule.type} in the workbook before loading.",
                 rule.name,
             )
         missing = nulls.get(rule.name, [])
         if rule.required:
-            doc.check("nullability", f"{resource}#{rule.name}", not missing,
-                      f"{len(missing)} empty value(s)")
+            doc.check(
+                "nullability",
+                f"{resource}#{rule.name}",
+                not missing,
+                f"{len(missing)} empty value(s)",
+            )
         if missing:
             add(
-                "STREAMXL.COLUMN.NULLS", "medium", "data_quality",
+                "STREAMXL.COLUMN.NULLS",
+                "medium",
+                "data_quality",
                 f"{len(missing)} required value(s) in {rule.name!r} are empty (first at row {missing[0]}).",
                 {"column": rule.name, "count": len(missing), "rows": missing[:_SAMPLE]},
                 "Fill the empty cells, or drop the required flag if empties are valid.",
@@ -224,15 +273,24 @@ def check_sheet(
             )
         if rule.unique:
             dupes = {k: n for k, n in seen.get(rule.name, Counter()).items() if n > 1}
-            doc.check("uniqueness", f"{resource}#{rule.name}", not dupes,
-                      f"{len(dupes)} duplicated value(s)")
+            doc.check(
+                "uniqueness",
+                f"{resource}#{rule.name}",
+                not dupes,
+                f"{len(dupes)} duplicated value(s)",
+            )
             if dupes:
                 add(
-                    "STREAMXL.COLUMN.DUPLICATES", "medium", "data_quality",
+                    "STREAMXL.COLUMN.DUPLICATES",
+                    "medium",
+                    "data_quality",
                     f"{len(dupes)} value(s) in {rule.name!r} appear more than once "
                     f"({sum(dupes.values())} rows).",
-                    {"column": rule.name, "duplicated_values": len(dupes),
-                     "rows_involved": sum(dupes.values())},
+                    {
+                        "column": rule.name,
+                        "duplicated_values": len(dupes),
+                        "rows_involved": sum(dupes.values()),
+                    },
                     "Remove the duplicate rows, or drop the unique flag.",
                     rule.name,
                 )
@@ -240,7 +298,9 @@ def check_sheet(
         named = {rule.name for rule in columns}
         for extra in [h for h in header if h and h not in named]:
             add(
-                "STREAMXL.COLUMN.UNEXPECTED", "low", "schema_evolution",
+                "STREAMXL.COLUMN.UNEXPECTED",
+                "low",
+                "schema_evolution",
                 f"Column {extra!r} in {sheet!r} is not in the contract.",
                 {"column": extra},
                 "Add it to the contract, or remove it from the workbook.",
@@ -249,7 +309,9 @@ def check_sheet(
     for c, refs in sorted(errors.items()):
         name = header[c] if c < len(header) and header[c] else _col(c)
         add(
-            "STREAMXL.CELL.ERROR_VALUE", "medium", "data_quality",
+            "STREAMXL.CELL.ERROR_VALUE",
+            "medium",
+            "data_quality",
             f"{len(refs)} cell(s) in column {name!r} hold an Excel error value (#DIV/0!, #REF!, ...), "
             f"first at {refs[0]}.",
             {"column": name, "count": len(refs), "cells": refs[:_SAMPLE]},
@@ -259,7 +321,9 @@ def check_sheet(
     cycles = detect_circular_references(formulas) if formulas else []
     for cycle in cycles:
         add(
-            "STREAMXL.FORMULA.CIRCULAR", "medium", "data_quality",
+            "STREAMXL.FORMULA.CIRCULAR",
+            "medium",
+            "data_quality",
             f"Formulas in {sheet!r} depend on each other in a cycle: {' -> '.join(cycle)}.",
             {"cycle": list(cycle)},
             "Break the cycle; the values Excel shows for these cells depend on iteration settings.",
@@ -267,11 +331,17 @@ def check_sheet(
         )
     doc.count(resource, data_rows, "input")
     if min_rows is not None:
-        doc.check("counts", resource, data_rows >= min_rows,
-                  f"{data_rows} data row(s), at least {min_rows} expected")
+        doc.check(
+            "counts",
+            resource,
+            data_rows >= min_rows,
+            f"{data_rows} data row(s), at least {min_rows} expected",
+        )
         if data_rows < min_rows:
             add(
-                "STREAMXL.SHEET.TOO_FEW_ROWS", "high", "data_quality",
+                "STREAMXL.SHEET.TOO_FEW_ROWS",
+                "high",
+                "data_quality",
                 f"{sheet!r} has {data_rows} data row(s); at least {min_rows} are expected.",
                 {"rows": data_rows, "min_rows": min_rows},
                 "Check that the export that produced this workbook is complete.",

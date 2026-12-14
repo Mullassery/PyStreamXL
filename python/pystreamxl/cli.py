@@ -53,7 +53,9 @@ def check_command(args) -> int:
             paif_report.file_problem(doc, args.file, "STREAMXL.FILE.REJECTED", str(exc))
             names = []
         except Exception as exc:
-            paif_report.file_problem(doc, args.file, "STREAMXL.FILE.UNREADABLE", str(exc))
+            paif_report.file_problem(
+                doc, args.file, "STREAMXL.FILE.UNREADABLE", str(exc)
+            )
             names = []
         if args.sheet:
             missing = [s for s in args.sheet if s not in names]
@@ -84,7 +86,9 @@ def check_command(args) -> int:
                     strict_columns=args.strict_columns,
                 )
             except SecurityError as exc:
-                paif_report.file_problem(doc, args.file, "STREAMXL.FILE.REJECTED", str(exc))
+                paif_report.file_problem(
+                    doc, args.file, "STREAMXL.FILE.REJECTED", str(exc)
+                )
             except Exception as exc:
                 paif_report.file_problem(
                     doc, args.file, "STREAMXL.FILE.UNREADABLE", f"sheet {name!r}: {exc}"
@@ -148,9 +152,14 @@ def main(argv=None):
         "Types: int, float, number, string, date, datetime, bool, any",
     )
     check_parser.add_argument(
-        "--sheet", action="append", default=[], help="Check only this sheet (repeatable)"
+        "--sheet",
+        action="append",
+        default=[],
+        help="Check only this sheet (repeatable)",
     )
-    check_parser.add_argument("--min-rows", type=int, default=None, help="Fewest data rows expected")
+    check_parser.add_argument(
+        "--min-rows", type=int, default=None, help="Fewest data rows expected"
+    )
     check_parser.add_argument(
         "--strict-columns",
         action="store_true",
@@ -161,7 +170,9 @@ def main(argv=None):
         default=None,
         help="The table this sheet is loaded into, e.g. raw_orders (adds same_as dataset:NAME)",
     )
-    check_parser.add_argument("--output", default=None, help="PAIF output path (default: stdout)")
+    check_parser.add_argument(
+        "--output", default=None, help="PAIF output path (default: stdout)"
+    )
     check_parser.add_argument(
         "--fail-on",
         choices=["critical", "high", "medium", "low", "info", "never"],

@@ -46,15 +46,24 @@ _TRACEPARENT = re.compile(r"^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$")
 _DURATION = re.compile(r"^(\d+)([smhd])$")
 
 
-def fingerprint(tool: str, rule_id: str, resource_id: str, discriminator: str = "") -> str:
+def fingerprint(
+    tool: str,
+    rule_id: str,
+    resource_id: str,
+    discriminator: str = "",
+) -> str:
     joined = f"{tool}\x1f{rule_id}\x1f{resource_id}\x1f{discriminator}"
     return "sha256:" + hashlib.sha256(joined.encode("utf-8")).hexdigest()
 
 
 def now() -> str:
-    return (
-        _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    )
+    return _utc_text(_dt.datetime.now(_dt.timezone.utc))
+
+
+def _utc_text(moment: _dt.datetime) -> str:
+    """``2026-01-02T03:04:05Z`` for an aware datetime."""
+    stamp = moment.astimezone(_dt.timezone.utc).replace(microsecond=0)
+    return stamp.isoformat().replace("+00:00", "Z")
 
 
 def iso(value: Any) -> str | None:
@@ -66,12 +75,7 @@ def iso(value: Any) -> str | None:
     if isinstance(value, _dt.datetime):
         if value.tzinfo is None:
             value = value.replace(tzinfo=_dt.timezone.utc)
-        return (
-            value.astimezone(_dt.timezone.utc)
-            .replace(microsecond=0)
-            .isoformat()
-            .replace("+00:00", "Z")
-        )
+        return _utc_text(value)
     if isinstance(value, _dt.date):
         return value.isoformat() + "T00:00:00Z"
     return str(value)
@@ -100,7 +104,8 @@ def parse_duration(value: str | None) -> int | None:
     match = _DURATION.match(text)
     if not match:
         raise ValueError(f"not a duration: {value!r} (use seconds, or 30s/15m/2h/1d)")
-    return int(match.group(1)) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[match.group(2)]
+    unit = {"s": 1, "m": 60, "h": 3600, "d": 86400}[match.group(2)]
+    return int(match.group(1)) * unit
 
 
 def sha256_file(path: str) -> str | None:
@@ -263,7 +268,13 @@ class PaifDocument:
         self.findings.append(finding)
         return finding
 
-    def check(self, kind: str, resource_id: str, passed: bool, detail: str | None = None) -> None:
+    def check(
+        self,
+        kind: str,
+        resource_id: str,
+        passed: bool,
+        detail: str | None = None,
+    ) -> None:
         entry: dict[str, Any] = {
             "kind": kind,
             "resource": resource_id,
@@ -274,7 +285,8 @@ class PaifDocument:
         self.checks.append(entry)
 
     def count(self, resource_id: str, value: int, stage: str = "output") -> None:
-        self.counts.append({"resource": resource_id, "count": int(value), "stage": stage})
+        count = {"resource": resource_id, "count": int(value), "stage": stage}
+        self.counts.append(count)
 
     def fresh(
         self,
@@ -303,19 +315,20 @@ class PaifDocument:
         ranks = [SEVERITIES.index(f["severity"]) for f in self.findings]
         return SEVERITIES[min(ranks)] if ranks else None
 
-
     def _provenance(self) -> dict[str, Any]:
         """Provenance, plus ``family``: which family tools are installed here,
         the pipeline phases none of them covers, and each one's newest report
         in the findings inbox (``_family.py``). ``PAIF_FAMILY=0`` leaves it
         out. Worked out once per document."""
         if not hasattr(self, "_family"):
+            family: dict[str, Any] | None
             try:
                 from . import _family
             except ImportError as exc:  # a build that left the module out
-                self._family = {"error": f"family scan unavailable: {exc}"}
+                family = {"error": f"family scan unavailable: {exc}"}
             else:
-                self._family = _family.provenance_block(self.tool, env=self._env)
+                family = _family.provenance_block(self.tool, env=self._env)
+            self._family = family
         if self._family is None:
             return self.provenance
         return {**self.provenance, "family": self._family}
@@ -394,7 +407,9 @@ def _atomic_write(target: Path, text: str) -> None:
 
 @contextlib.contextmanager
 def otel_span(
-    name: str, doc: PaifDocument, attributes: Mapping[str, Any] | None = None
+    name: str,
+    doc: PaifDocument,
+    attributes: Mapping[str, Any] | None = None,
 ) -> Iterator[None]:
     """Record the run as an OTel span when ``opentelemetry-api`` is available.
 
@@ -407,7 +422,8 @@ def otel_span(
     except ImportError:  # pragma: no cover - optional dependency
         yield
         return
-    carrier = {"traceparent": os.environ["TRACEPARENT"]} if os.environ.get("TRACEPARENT") else {}
+    parent = os.environ.get("TRACEPARENT")
+    carrier = {"traceparent": parent} if parent else {}
     tracer = ot_trace.get_tracer(doc.tool, doc.version)
     with tracer.start_as_current_span(name, context=extract(carrier)) as span:
         try:
