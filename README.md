@@ -100,6 +100,20 @@ by the Rust and Python test suites and streams row-by-row without materializing 
 broader than the test coverage of every optional surface; the honest technical-debt list
 lives in `docs/internal/ROADMAP_HONEST.md`.
 
+## What is tested
+
+**Well**: automated tests run the real code, including failures, against the real database or service it needs. **Partly**: only some paths are tested, or a local stand-in replaces the outside service. **No**: no automated test runs it. Try anything not marked **Well** with your own setup before you rely on it.
+
+| Area | Tested | How | Not tested |
+|---|---|---|---|
+| Reading and writing `.xlsx` | **Well** | 63 Rust tests, and Python tests with real files | Every feature of Excel |
+| Dates, formulas, comments, formatting | **Well** | Python tests | Formulas are read, not calculated |
+| Damaged and unsafe files | **Well** | Python tests with broken files and ZIP bombs | No known gap |
+| Parquet export, REST server | **Partly** | Python tests | Heavy use; each needs its extra |
+| `integrity`, `error_messages` | **No** | No test | No known gap |
+
+Last checked: 2026-12-23.
+
 ## Installation
 
 ```bash
