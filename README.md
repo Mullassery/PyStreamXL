@@ -93,7 +93,7 @@ goal is bounded, row-by-row processing and faster wall-clock time than whole-she
 
 ## Project status
 
-**Production/stable core, with disclosed gaps.** Current version **6.2.0**
+**Production/stable core, with disclosed gaps.** Current version **6.3.0**
 (`Development Status :: 5 - Production/Stable`). The read/write/stream engine is covered
 by the Rust and Python test suites and streams row-by-row without materializing the whole sheet (see `benchmarks/rss_stream.md` for process RSS evidence —
 [`docs/internal/ROADMAP_HONEST.md`](docs/internal/ROADMAP_HONEST.md) gap #10). The `Production/Stable` classifier is
