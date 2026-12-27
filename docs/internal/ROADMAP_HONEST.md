@@ -32,7 +32,7 @@ of scope for that pass).
    **FIXED (2026-09-22).** `python/pystreamxl/security.py` now logs via
    `logging.getLogger(__name__).warning(...)` instead of `print()`.
 
-3. **No dependency-audit CI job.** Neither `cargo audit`/`cargo deny`
+3. **FIXED: CI now has a `dependency-audit` job (`cargo audit` and `pip-audit`).** At the time of this audit, neither `cargo audit`/`cargo deny`
    nor `pip-audit` run in CI. `.github/workflows/ci.yml` only builds and
    tests. This sandbox has no network access to actually run either
    tool and confirm current findings — that's an environment
@@ -69,15 +69,15 @@ of scope for that pass).
 
 ## CI / lint / format gaps
 
-6. **`cargo fmt --check` currently fails** with 54 diffs across 8 files
+6. **FIXED: CI now enforces `cargo fmt --check`.** At the time of this audit it failed with 54 diffs across 8 files
    (`collaboration_detection.rs`, `conditional_formatting.rs`,
    `cross_sheet_analysis.rs`, `dxf.rs`, `formula_parser.rs`,
    `incremental_recalculation.rs`, `lib.rs`,
    `core/tests/writer_streaming.rs`). Not gated in CI or pre-commit in
    any way that's actually run.
 
-7. **`cargo clippy --release --all-features` currently emits 18
-   warnings** (mostly `new_without_default`, `or_insert_with(Vec::new)`
+7. **FIXED: CI now enforces clippy with `-D warnings`.** At the time of this
+   audit it emitted 18 warnings (mostly `new_without_default`, `or_insert_with(Vec::new)`
    instead of `.or_default()`, an unnecessary `sort_by` instead of
    `sort_by_key`, one unused import, one unused `mut`, two dead struct
    fields in `collaboration_detection.rs`). None are correctness bugs;
