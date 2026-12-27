@@ -61,7 +61,6 @@ Documentation = "https://github.com/Mullassery/PyStreamXL#readme"
 "Bug Tracker" = "https://github.com/Mullassery/PyStreamXL/issues"
 Changelog = "https://github.com/Mullassery/PyStreamXL/releases"
 "Source Code" = "https://github.com/Mullassery/PyStreamXL/tree/main"
-Discussions = "https://github.com/Mullassery/PyStreamXL/discussions"
 
 [project.optional-dependencies]
 dev = [
