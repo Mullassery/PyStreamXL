@@ -1,6 +1,8 @@
 [package]
 name = "pystreamxl-python"
 version.workspace = true
+authors.workspace = true
+repository.workspace = true
 edition.workspace = true
 
 [lib]
